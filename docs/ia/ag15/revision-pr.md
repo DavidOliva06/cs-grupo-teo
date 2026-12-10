@@ -66,4 +66,32 @@ No, por cuatro razones:
 | 3. La cobertura del borrador es 94 %. ¿Qué dice eso de la cobertura como medida de calidad? | La cobertura dice qué líneas se ejecutaron, no si el resultado se verificó contra la regla correcta. El borrador tiene 94 % y aun así falla 8 de 15 pruebas de la especificación. Es una condición necesaria (código sin probar es riesgo seguro), pero no suficiente; por eso hay 7 compuertas y ninguna basta sola. |
 | 4. ¿Qué medirían para saber si la IA realmente acelera a su equipo? | El tiempo total desde la historia hasta el merge, incluida la revisión, no solo el tiempo de escribir código. Además: cuántas veces hubo que corregir al asistente, cuántos defectos llegan a la revisión o después del merge, cuántos PR se rechazan por compuertas y cuánto retrabajo hay. Se compara con una tarea parecida hecha sin IA (DORA 2025: la IA amplifica lo que el equipo ya hace bien o mal). |
 
-<!-- Paso 8: comparación con la revisión de la IA (P1) — se agrega en la Parte B. -->
+## Comparación con la revisión de la IA (prompt P1)
+
+Gemini («Hydrogen», modo Alto) recibió el prompt P1 en un chat nuevo, sin ver la revisión del grupo. Prompt y respuesta completos en [`evidencia/p1-prompt.txt`](evidencia/p1-prompt.txt) y [`evidencia/p1-respuesta-gemini.md`](evidencia/p1-respuesta-gemini.md).
+
+| Defecto | Grupo | IA (N.º) | Comentario |
+|---------|-------|----------|------------|
+| Inyección de comandos y correo no pedido | Sí (6) | Sí (1) | Coinciden en todo, incluida la gravedad crítica. |
+| Dependencia no aprobada `reembolsos_peru` | Sí (1) | Sí (2) | La IA la pone en gravedad alta; el grupo, en crítica por el riesgo de cadena de suministro. La IA une en este punto el redondeo de `round`. |
+| Sin validación de entradas | Sí (5) | Sí (3) | Coinciden. La IA es imprecisa en un detalle: dice que «lluvia» siempre devuelve 0 %, pero en realidad se calcula como si fuera una cancelación del cliente (con 100 h daría 100 %). |
+| Borde de 72 h (`>` en vez de `>=`) | Sí (2) | Sí (4) | Coinciden; la IA lo califica alto y el grupo, medio. |
+| Dinero en `float` y redondeo | Sí (3) | Sí (5 y parte del 2) | Coinciden. El grupo agrega que la función devuelve `float` en vez de `Decimal`; la IA no lo menciona. |
+| Límite 500 escrito a mano | Sí (4) | Sí (6) | Coinciden, con el mismo borde (300.01 a 500). |
+| Prueba que confirma el error (72 h → 50 %) | Sí (7) | Sí (8) | Coinciden. |
+| Pruebas incompletas frente a la spec | Sí (dentro del 7) | Sí (10) | Coinciden; la IA lista los casos faltantes uno por uno. |
+| Pruebas que miran un solo campo del resultado | Parcial (7) | Sí (9) | Aporte válido de la IA: ninguna prueba revisa las tres claves del resultado. |
+| Código fuera de `rutacolca/` con sufijo `_v0` | No como defecto (se pidió en el Paso 3) | Sí (11) | Válido pero menor: la carpeta `borrador_ia` es parte del ejercicio. |
+| Falta de anotaciones de tipo | No | Sí (7, parte) | **Falso positivo:** la spec y las compuertas no exigen anotaciones de tipo; es estilo, no un defecto. La otra mitad del punto 7 (parámetro `correo_cliente`) sí es válida y ya está en el defecto 6. |
+| Descripción del PR engañosa («todas las pruebas pasan») | Sí (Paso 3) | No | **Omisión de la IA:** no cuestiona lo que afirma el PR. |
+| Origen del correo (agente del AG-13 o herramientas MCP del AG-14) | Sí (Paso 4) | No | **Omisión de contexto:** la IA no conoce los casos anteriores. |
+
+**Resumen**
+
+- **Coincidencias:** la IA encontró los 6 defectos del código y el de las pruebas, igual que el grupo.
+- **Aportes válidos de la IA:** las pruebas que miran un solo campo y el código ubicado fuera de `rutacolca/`.
+- **Falso positivo:** las anotaciones de tipo, más la imprecisión sobre el motivo «lluvia».
+- **Omisiones de la IA:** la descripción engañosa del PR, el tipo de retorno `float` y el contexto de los casos anteriores.
+- **Diferencia de criterio:** la IA califica casi todo como alto; el grupo distingue entre crítico, alto y medio según el impacto en el negocio.
+
+**Conclusión:** como segunda revisora, la IA fue útil para cubrir la lista de verificación. Sin embargo, infla la gravedad, mezcla estilo con defectos y no conoce el contexto del proyecto, así que su revisión no reemplaza a la del equipo.
