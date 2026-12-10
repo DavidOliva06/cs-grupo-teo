@@ -1,0 +1,9 @@
+$ python -m pytest -q tests -k rechaza   # antes de T4 (rojo)
+E   Failed: DID NOT RAISE ValueError   (x5)
+5 failed, 10 deselected
+
+$ python -m pytest -q tests -k rechaza   # después de T4 (verde)
+5 passed, 10 deselected in 0.01s
+
+$ python -m pytest -q tests   # suite completa tras T4
+15 passed in 0.01s

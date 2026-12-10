@@ -1,0 +1,14 @@
+$ python -m pytest -q tests -k deriva   # antes de T3 (rojo)
+E   assert False is True   (S/ 520 por clima no se derivaba)
+1 failed, 14 deselected
+
+$ python -m pytest -q tests -k deriva   # después de T3 (verde)
+1 passed, 14 deselected in 0.01s
+
+$ python -m pytest -q -rf tests   # suite completa tras T3
+FAILED tests/test_reembolso.py::test_rechaza_entradas_invalidas[0-10-cliente]
+FAILED tests/test_reembolso.py::test_rechaza_entradas_invalidas[-5-10-cliente]
+FAILED tests/test_reembolso.py::test_rechaza_entradas_invalidas[20000-10-cliente]
+FAILED tests/test_reembolso.py::test_rechaza_entradas_invalidas[100--1-cliente]
+FAILED tests/test_reembolso.py::test_rechaza_entradas_invalidas[100-10-lluvia]
+5 failed, 10 passed in 0.01s

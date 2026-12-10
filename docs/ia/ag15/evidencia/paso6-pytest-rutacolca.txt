@@ -1,0 +1,6 @@
+$ python -m pytest -q tests
+...............                                                          [100%]
+15 passed in 0.01s
+
+$ python -m pytest -q tests_ia   # pruebas del PR de la IA: siguen apuntando al borrador
+3 passed in 0.01s
