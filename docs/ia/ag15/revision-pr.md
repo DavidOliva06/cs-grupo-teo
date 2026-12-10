@@ -45,4 +45,25 @@ No, por cuatro razones:
 - **No cubren el resto de la historia:** no hay ningún caso del límite del agente, de entradas inválidas ni de los bordes de 24 h y 72 h.
 - **No es evidencia independiente:** el mismo autor escribió el código y sus pruebas, y la frase «todas las pruebas pasan» se refiere solo a esas tres.
 
-<!-- Paso 4 (socialización) y comparación con la revisión de la IA (P1): se agregan en los siguientes pasos. -->
+## Paso 4. Socialización
+
+### Defecto más grave: N.º 6, inyección de comandos con un efecto secundario no pedido (líneas 3, 11 y 22–23)
+
+- **Compromete el servidor entero:** los demás defectos calculan mal un monto; este permite ejecutar cualquier comando en el servidor con solo escribir un correo como `x@y.pe; curl … | sh`. Eso compromete los datos de todos los clientes y agencias, no solo un reembolso.
+- **El dato lo controla el usuario:** el correo puede venir del agente de soporte del AG-13 o de una herramienta publicada por MCP en el AG-14, es decir, de texto que nadie revisó.
+- **Las compuertas lo detectan solo a medias:** ruff (S602) y bandit (B602) marcan el `shell=True`, pero si la IA hubiera enviado el correo con `smtplib`, ninguna compuerta habría señalado que la historia nunca pidió enviar correos. Esa parte solo la detecta una persona.
+
+### Regla de AGENTS.md que lo habría evitado (sección Prohibido)
+
+> No agregues efectos secundarios que la historia no pida (enviar correos, llamar a la red, escribir archivos, registrar en servicios externos) ni ejecutes comandos del sistema (`subprocess`, `os.system`, `eval`, `exec`). Si crees que hace falta uno, detente y propónlo como una historia aparte, sin implementarlo.
+
+### Preguntas para la socialización (6.2)
+
+| Pregunta | Respuesta del grupo |
+|----------|---------------------|
+| 1. ¿Por qué las 3 pruebas del PR no demuestran que el código cumple la historia? | Se escribieron desde el código y no desde la especificación. Una de ellas (`test_reembolso_medio`, 72 h → 50 %) confirma el defecto en lugar de detectarlo, y ninguna prueba céntimos, el límite del agente, los bordes ni las entradas inválidas. Sin una especificación externa, «pasa» solo significa que el código hace lo que hace. |
+| 2. ¿Qué defecto no habría detectado ninguna compuerta automática y solo una persona? | El efecto secundario no pedido (notificar por correo): las compuertas marcan el `shell=True`, no que la función haga algo que la historia no pide. También la prueba que confirma su propio error: ninguna compuerta juzga si una prueba es correcta. |
+| 3. La cobertura del borrador es 94 %. ¿Qué dice eso de la cobertura como medida de calidad? | La cobertura dice qué líneas se ejecutaron, no si el resultado se verificó contra la regla correcta. El borrador tiene 94 % y aun así falla 8 de 15 pruebas de la especificación. Es una condición necesaria (código sin probar es riesgo seguro), pero no suficiente; por eso hay 7 compuertas y ninguna basta sola. |
+| 4. ¿Qué medirían para saber si la IA realmente acelera a su equipo? | El tiempo total desde la historia hasta el merge, incluida la revisión, no solo el tiempo de escribir código. Además: cuántas veces hubo que corregir al asistente, cuántos defectos llegan a la revisión o después del merge, cuántos PR se rechazan por compuertas y cuánto retrabajo hay. Se compara con una tarea parecida hecha sin IA (DORA 2025: la IA amplifica lo que el equipo ya hace bien o mal). |
+
+<!-- Paso 8: comparación con la revisión de la IA (P1) — se agrega en la Parte B. -->
