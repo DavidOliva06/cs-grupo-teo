@@ -1,0 +1,131 @@
+@startuml 03-observer-clases
+title Escenario 3 — Observer: avisos al confirmar una reserva (clases)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "org.springframework.context" {
+  interface ApplicationEventPublisher <<Subject>> {
+    + publishEvent(evento : Object) : void
+  }
+}
+
+package "dominio.reserva" {
+  class ReservaService {
+    - repositorio : ReservaRepository
+    - publicador : ApplicationEventPublisher
+    + confirmarReserva(solicitud : SolicitudReserva) : Reserva
+  }
+
+  class ReservaConfirmada <<record>> <<Evento>> {
+    + reservaId : Long
+    + turistaId : Long
+    + guiaId : Long
+    + agenciaId : Long
+    + salidaId : Long
+    + fechaSalida : LocalDate
+  }
+}
+
+package "aplicacion.notificaciones" {
+  interface "Listener de ReservaConfirmada" as Listener <<Observer>> {
+    + alConfirmarReserva(evento : ReservaConfirmada) : void
+  }
+
+  class NotificadorTurista <<ConcreteObserver>> {
+    - correo : ServicioCorreo
+    + alConfirmarReserva(evento : ReservaConfirmada) : void
+  }
+
+  class NotificadorGuia <<ConcreteObserver>> {
+    - whatsapp : ClienteWhatsApp
+    + alConfirmarReserva(evento : ReservaConfirmada) : void
+  }
+
+  class NotificadorAgencia <<ConcreteObserver>> {
+    - correo : ServicioCorreo
+    + alConfirmarReserva(evento : ReservaConfirmada) : void
+  }
+}
+
+package "infraestructura.mensajeria" {
+  interface ServicioCorreo {
+    + enviar(destino : String, asunto : String, cuerpo : String) : void
+  }
+  interface ClienteWhatsApp {
+    + enviarMensaje(telefono : String, plantilla : String, datos : Map) : void
+  }
+}
+
+ReservaService --> ApplicationEventPublisher : publishEvent()
+ReservaService ..> ReservaConfirmada : crea
+
+ApplicationEventPublisher ..> Listener : notifica
+Listener ..> ReservaConfirmada : recibe
+
+Listener <|.. NotificadorTurista
+Listener <|.. NotificadorGuia
+Listener <|.. NotificadorAgencia
+
+NotificadorTurista --> ServicioCorreo
+NotificadorAgencia --> ServicioCorreo
+NotificadorGuia --> ClienteWhatsApp
+
+note right of Listener
+  En Spring no hace falta una interfaz:
+  cada notificador declara el método con
+  @TransactionalEventListener(
+     phase = TransactionPhase.AFTER_COMMIT)
+  y Spring lo registra como observador.
+end note
+
+note bottom of ReservaService
+  @Transactional
+  confirmarReserva(...) {
+    repositorio.save(reserva);
+    publicador.publishEvent(new ReservaConfirmada(...));
+  }
+  No conoce a ningún notificador: agregar un aviso
+  nuevo es agregar un listener, sin tocar este servicio.
+end note
+@enduml
+
+@startuml 03-observer-secuencia
+title Escenario 3 — Observer: avisos al confirmar una reserva (secuencia)
+
+autonumber
+participant "ReservaService" as RS
+participant "ReservaRepository" as Repo
+database "PostgreSQL" as DB
+participant "ApplicationEventPublisher" as Pub
+participant "NotificadorTurista" as NT
+participant "NotificadorGuia" as NG
+participant "NotificadorAgencia" as NA
+participant "WhatsApp Business" as WA
+
+== Transacción de la reserva ==
+RS -> Repo : save(reserva)
+Repo -> DB : INSERT reserva / UPDATE cupo
+RS -> Pub : publishEvent(ReservaConfirmada)
+note right of Pub
+  El evento queda retenido hasta
+  que termine la transacción.
+end note
+
+alt COMMIT exitoso
+  == AFTER_COMMIT ==
+  Pub -> NT : alConfirmarReserva(evento)
+  NT -> NT : envía correo de confirmación
+  Pub -> NG : alConfirmarReserva(evento)
+  NG -> WA : itinerario y lista del grupo
+  Pub -> NA : alConfirmarReserva(evento)
+  NA -> NA : avisa a la agencia
+else ROLLBACK
+  Pub -> Pub : descarta el evento
+  note right of Pub
+    No se avisa a nadie:
+    la reserva no se guardó.
+  end note
+end
+@enduml

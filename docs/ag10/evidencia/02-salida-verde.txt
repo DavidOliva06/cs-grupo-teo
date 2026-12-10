@@ -1,0 +1,10 @@
+$ ./ejecutar.sh
+ReglasArquitecturaE2Test (ArchUnit) — funciones de aptitud del ADR-002
+  ✔ r1_dominio_no_depende_de_capas_externas
+  ✔ r2_solo_el_modulo_pagos_usa_el_cliente_de_la_pasarela
+  ✔ r3_solo_reservaService_y_conciliador_invocan_cobrar
+  ✔ r4_las_estrategias_de_pago_viven_en_infraestructura_pago
+  ✔ r5_sin_ciclos_entre_capas
+
+Pruebas: 5  Exitosas: 5  Fallidas: 0  Tiempo: 934 ms
+BUILD SUCCESS

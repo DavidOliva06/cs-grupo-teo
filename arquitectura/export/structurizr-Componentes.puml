@@ -1,0 +1,67 @@
+@startuml
+title <size:24>Component View: RutaColca - API de RutaColca</size>\n<size:24>Componentes de la API que intervienen en la reserva y el pago (ADR-002, escenario E2).</size>
+
+set separator none
+left to right direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Container>
+!include <C4/C4_Component>
+
+AddElementTag("Software System,Externo", $bgColor="#999999", $borderColor="#6b6b6b", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Component", $bgColor="#85bbf0", $borderColor="#5d82a8", $fontColor="#000000", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Component,ADR-002", $bgColor="#85bbf0", $borderColor="#0b4884", $fontColor="#000000", $sprite="", $shadowing="", $borderStyle="dashed", $borderThickness="4")
+AddElementTag("Container,Database", $bgColor="#438dd5", $borderColor="#2e6295", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Container", $bgColor="#438dd5", $borderColor="#2e6295", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+
+AddRelTag("Relationship", $textColor="#444444", $lineColor="#444444", $lineStyle = DashedLine())
+
+AddBoundaryTag("Container", $bgColor="#ffffff", $borderColor="#2e6295", $fontColor="#2e6295", $shadowing="", $borderStyle="solid")
+
+System(Pasareladepagos, "Pasarela de pagos", $descr="Procesa pagos con tarjeta y billetera móvil.", $tags="Software System,Externo", $link="")
+System(WhatsAppBusiness, "WhatsApp Business", $descr="Entrega mensajes a los guías.", $tags="Software System,Externo", $link="")
+System(SistemadeAUTOCOLCA, "Sistema de AUTOCOLCA", $descr="Emite y valida el boleto turístico del Colca.", $tags="Software System,Externo", $link="")
+
+System_Boundary("RutaColca_boundary", "RutaColca", $tags="Software System") {
+  Container_Boundary("RutaColca.APIdeRutaColca_boundary", "API de RutaColca", $tags="Container") {
+    Component(RutaColca.APIdeRutaColca.Serviciodereservas, "Servicio de reservas", $techn="Spring (@Service, @Transactional)", $descr="Crea la reserva PAGO_PENDIENTE y su cobro pendiente en una sola transacción; luego confirma la reserva o libera el cupo y publica ReservaConfirmada.", $tags="Component", $link="")
+    Component(RutaColca.APIdeRutaColca.Validadordeboletos, "Validador de boletos", $techn="Spring (@Component)", $descr="Traduce la validación del boleto al contrato de AUTOCOLCA (patrón Adapter).", $tags="Component", $link="")
+    Component(RutaColca.APIdeRutaColca.MóduloPagos, "Módulo Pagos", $techn="Spring, Resilience4j", $descr="Cobra y consulta el estado de cada cobro con timeout de 5 s, circuit breaker y clave de idempotencia (patrón Strategy: MetodoPago).", $tags="Component", $link="")
+    Component(RutaColca.APIdeRutaColca.Conciliadordepagos, "Conciliador de pagos", $techn="Spring (@Scheduled), ShedLock", $descr="Cada 1 min, con la pasarela disponible, toma los cobros pendientes, los consulta o reintenta y confirma o libera cada reserva.", $tags="Component,ADR-002", $link="")
+    Component(RutaColca.APIdeRutaColca.Receptordenotificacionesdepago, "Receptor de notificaciones de pago", $techn="Spring MVC (@RestController)", $descr="Recibe el resultado de los cobros que notifica la pasarela y valida su firma HMAC.", $tags="Component,ADR-002", $link="")
+    Component(RutaColca.APIdeRutaColca.Notificadores, "Notificadores", $techn="Spring (@TransactionalEventListener)", $descr="Avisan al turista, al guía y a la agencia cuando se confirma una reserva (patrón Observer).", $tags="Component", $link="")
+    Component(RutaColca.APIdeRutaColca.Repositorios, "Repositorios", $techn="Spring Data JPA", $descr="Leen y escriben reservas, cupos y cobros pendientes (outbox).", $tags="Component", $link="")
+    Component(RutaColca.APIdeRutaColca.Controladordereservas, "Controlador de reservas", $techn="Spring MVC (@RestController)", $descr="Recibe las solicitudes de reserva y las consultas del estado del pago.", $tags="Component", $link="")
+  }
+
+  ContainerDb(RutaColca.Basededatos, "Base de datos", $techn="PostgreSQL 16", $descr="Almacena agencias, tours, salidas, cupos, reservas, pagos, cobros pendientes (outbox) y estado de validación de boletos.", $tags="Container,Database", $link="")
+  Container(RutaColca.Webdelturista, "Web del turista", $techn="React (SPA)", $descr="Permite buscar tours, reservar una salida, registrar el boleto turístico y pagar en línea.", $tags="Container", $link="")
+}
+
+Rel(RutaColca.Webdelturista, RutaColca.APIdeRutaColca.Controladordereservas, "Envía reservas y consulta el estado del pago en", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Controladordereservas, RutaColca.APIdeRutaColca.Serviciodereservas, "Delega la reserva y la consulta de estado a", $techn="", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Serviciodereservas, RutaColca.APIdeRutaColca.Validadordeboletos, "Valida el boleto antes de cobrar con", $techn="", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Validadordeboletos, SistemadeAUTOCOLCA, "Consulta el boleto turístico en", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Serviciodereservas, RutaColca.APIdeRutaColca.Repositorios, "Guarda reservas, cupos y cobros pendientes con", $techn="", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Serviciodereservas, RutaColca.APIdeRutaColca.MóduloPagos, "Solicita el cobro con clave de idempotencia a", $techn="", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Serviciodereservas, RutaColca.APIdeRutaColca.Notificadores, "Publica el evento ReservaConfirmada para", $techn="Spring ApplicationEvent", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.MóduloPagos, Pasareladepagos, "Cobra y consulta el estado de los cobros en", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Conciliadordepagos, RutaColca.APIdeRutaColca.Repositorios, "Toma los cobros pendientes (FOR UPDATE SKIP LOCKED) de", $techn="", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Conciliadordepagos, RutaColca.APIdeRutaColca.MóduloPagos, "Consulta o reintenta cada cobro pendiente con", $techn="", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Conciliadordepagos, RutaColca.APIdeRutaColca.Serviciodereservas, "Aplica el resultado de cada cobro con", $techn="", $tags="Relationship", $link="")
+Rel(Pasareladepagos, RutaColca.APIdeRutaColca.Receptordenotificacionesdepago, "Notifica el resultado de los cobros a", $techn="JSON/HTTPS (firma HMAC)", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Receptordenotificacionesdepago, RutaColca.APIdeRutaColca.Serviciodereservas, "Aplica el resultado notificado con", $techn="", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Repositorios, RutaColca.Basededatos, "Lee y escribe reservas, cupos y cobros pendientes en", $techn="JDBC", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca.Notificadores, WhatsAppBusiness, "Envía itinerarios y listas de grupo a través de", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

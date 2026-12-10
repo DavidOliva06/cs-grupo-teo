@@ -1,0 +1,80 @@
+# RutaColca · Construcción de Software (1703243) · 2026-B
+
+Repositorio del grupo para el caso RutaColca (reservas de tours al valle del Colca). Reúne la arquitectura trabajada en los casos AG-08 y AG-10 y el proyecto Python con el que empieza el AG-15.
+
+## Estado
+
+| Caso | Tema | Estado | Dónde está |
+|------|------|--------|------------|
+| AG-08 | Modelo C4 en Structurizr DSL y patrones de diseño | Entregado | `arquitectura/`, `docs/ag08/` |
+| AG-10 | Atributos de calidad, ADD, ADR y función de aptitud (escenario E2) | Entregado | `docs/ag10/`, `arquitectura/adr/`, `arquitectura/funcion-aptitud/` |
+| AG-15 | Revisar un Pull Request de la IA (HU-RC-21, reembolso) | **Por hacer** | raíz del repo (`rutacolca/`, `specs/`, `tests/`, `calidad/`, `AGENTS.md`) |
+
+## Estructura
+
+```
+.
+├── AGENTS.md                      # AG-15: plantilla para completar (E4)
+├── pyproject.toml
+├── .github/workflows/calidad.yml  # AG-15: ejecuta las 7 compuertas en cada PR
+├── rutacolca/                     # AG-15: paquete; falta reembolso.py (E3)
+│   └── politica.py                # fuente única: LIMITE_AGENTE = S/ 300 (AG-13)
+├── borrador_ia/reembolso_v0.py    # AG-15: PR de la IA a revisar (no usar)
+├── tests/                         # AG-15: 15 pruebas de la especificación
+├── tests_ia/                      # AG-15: 3 pruebas que trajo el PR de la IA
+├── calidad/                       # AG-15: verificar.py y dependencias aprobadas
+├── specs/hu-rc-21/spec.md         # AG-15: faltan los escenarios 4–6 (E1)
+├── arquitectura/
+│   ├── workspace.dsl              # modelo C4 (AG-08 + cambios del ADR-002)
+│   ├── export/                    # vistas exportadas: .puml, .mmd, .png, .svg
+│   ├── patrones/                  # Strategy, Decorator, Observer, Adapter
+│   ├── adr/ADR-002-outbox-cobros-pendientes.md
+│   └── funcion-aptitud/           # ArchUnit: ReglasArquitecturaE2Test (Java 21)
+└── docs/
+    ├── ag08/                      # explicación al vocero y revisión cruzada
+    ├── ag10/                      # árbol de utilidad, escenario E2, ADD, evaluación cruzada, evidencia
+    └── ia/
+        ├── bitacora-ia.md         # bitácora de IA de AG-08 y AG-10
+        └── ag15/                  # AG-15: revision-pr.md (E2) y bitacora-ia.md (E5)
+```
+
+## Cómo ejecutar
+
+### AG-15 (Python 3.10+)
+
+```bash
+pip install pytest pytest-cov ruff bandit radon
+MODULO=borrador_ia.reembolso_v0 python -m pytest -q tests   # 8 fallan, 7 pasan
+python -m pytest -q tests_ia                                 # 3 pasan
+python calidad/verificar.py borrador_ia.reembolso_v0         # 2/7 compuertas
+python calidad/verificar.py rutacolca.reembolso              # meta: 7/7
+```
+
+### Función de aptitud del AG-10 (Java 21 + Maven)
+
+```bash
+cd arquitectura/funcion-aptitud
+mvn test
+./ejecutar.sh             # 5/5 reglas
+./ejecutar.sh violacion   # fallan R2 y R3
+```
+
+### Diagramas C4
+
+```bash
+structurizr.sh validate -w arquitectura/workspace.dsl
+structurizr.sh export -w arquitectura/workspace.dsl -f plantuml/c4plantuml -o arquitectura/export
+structurizr.sh export -w arquitectura/workspace.dsl -f mermaid -o arquitectura/export
+```
+
+## Pendientes conocidos
+
+- `docs/ia/bitacora-ia.md`: las filas P7 (despliegue por entorno) y P8 (impacto del reto) del AG-08 siguen en «Pendiente».
+- Validar `workspace.dsl` con la Structurizr CLI oficial y guardar la captura. La exportación actual se hizo con la librería de Structurizr compilada desde su código fuente.
+- `arquitectura/patrones/01-strategy-pago.puml` todavía no muestra `consultarEstado(clave)` en `MetodoPago`, que agregó el ADR-002.
+- La función de aptitud usa ArchUnit 1.4.1 en el `pom.xml`; confirmar con `mvn test`.
+- El flujo `calidad.yml` fallará en los PR hasta que exista `rutacolca/reembolso.py` (AG-15).
+
+## Reglas de trabajo con IA
+
+La IA propone; la especificación dice qué; las pruebas y las compuertas verifican; el equipo entiende y aprueba. Nada se fusiona si el equipo no puede explicarlo. Datos ficticios: ninguna clave ni dato personal en prompts o código.

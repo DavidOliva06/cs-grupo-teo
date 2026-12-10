@@ -1,0 +1,91 @@
+@startuml 02-decorator-precio
+title Escenario 2 — Decorator: precio por temporada, grupo y estudiante
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "dominio.precio" {
+  interface CalculadoraPrecio <<Component>> {
+    + calcular(contexto : ContextoPrecio) : BigDecimal
+  }
+
+  class CalculadoraPrecioBase <<ConcreteComponent>> {
+    + calcular(contexto : ContextoPrecio) : BigDecimal
+  }
+
+  abstract class AjustePrecio <<Decorator>> {
+    # envuelta : CalculadoraPrecio
+    # AjustePrecio(envuelta : CalculadoraPrecio)
+    + calcular(contexto : ContextoPrecio) : BigDecimal
+  }
+
+  class AjusteTemporada <<ConcreteDecorator>> {
+    - recargoTemporadaAlta : BigDecimal
+    + calcular(contexto : ContextoPrecio) : BigDecimal
+  }
+
+  class DescuentoGrupo <<ConcreteDecorator>> {
+    - minimoPersonas : int
+    - porcentaje : BigDecimal
+    + calcular(contexto : ContextoPrecio) : BigDecimal
+  }
+
+  class DescuentoEstudiante <<ConcreteDecorator>> {
+    - porcentaje : BigDecimal
+    + calcular(contexto : ContextoPrecio) : BigDecimal
+  }
+
+  class ContextoPrecio {
+    + salida : Salida
+    + fechaSalida : LocalDate
+    + cantidadPersonas : int
+    + esEstudiante : boolean
+  }
+
+  class FabricaCalculadoraPrecio {
+    + crear(contexto : ContextoPrecio) : CalculadoraPrecio
+  }
+}
+
+package "dominio.reserva" {
+  class ReservaService {
+    - fabricaPrecio : FabricaCalculadoraPrecio
+    + cotizar(solicitud : SolicitudReserva) : BigDecimal
+  }
+}
+
+CalculadoraPrecio <|.. CalculadoraPrecioBase
+CalculadoraPrecio <|.. AjustePrecio
+AjustePrecio o--> "1" CalculadoraPrecio : envuelta
+AjustePrecio <|-- AjusteTemporada
+AjustePrecio <|-- DescuentoGrupo
+AjustePrecio <|-- DescuentoEstudiante
+
+CalculadoraPrecio ..> ContextoPrecio
+ReservaService --> FabricaCalculadoraPrecio : usa
+ReservaService ..> CalculadoraPrecio : calcular()
+FabricaCalculadoraPrecio ..> CalculadoraPrecio : arma la cadena
+
+note right of AjustePrecio
+  calcular(ctx) {
+    BigDecimal precio = envuelta.calcular(ctx);
+    return aplicar(precio, ctx);
+  }
+  Cada subclase define su propio ajuste
+  y se prueba por separado.
+end note
+
+note bottom of FabricaCalculadoraPrecio
+  Apila solo los ajustes que aplican, en orden:
+  CalculadoraPrecio c = new CalculadoraPrecioBase();
+  if (temporadaAlta(ctx))      c = new AjusteTemporada(c);
+  if (ctx.cantidadPersonas >= 6) c = new DescuentoGrupo(c);
+  if (ctx.esEstudiante)        c = new DescuentoEstudiante(c);
+  return c;
+  ----
+  Estudiante + temporada alta + grupo =
+  DescuentoEstudiante(DescuentoGrupo(
+    AjusteTemporada(CalculadoraPrecioBase)))
+end note
+@enduml

@@ -1,0 +1,62 @@
+@startuml
+title <size:24>Deployment View: RutaColca - Produccion</size>\n<size:24>Diagrama de despliegue de RutaColca en el entorno de producción.</size>
+
+set separator none
+left to right direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Container>
+!include <C4/C4_Deployment>
+
+AddElementTag("Deployment Node", $bgColor="#ffffff", $borderColor="#b2b2b2", $fontColor="#000000", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Container,Database", $bgColor="#438dd5", $borderColor="#2e6295", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Container", $bgColor="#438dd5", $borderColor="#2e6295", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Infrastructure Node", $bgColor="#ffffff", $borderColor="#b2b2b2", $fontColor="#000000", $sprite="", $shadowing="", $borderStyle="solid")
+
+AddRelTag("Relationship", $textColor="#444444", $lineColor="#444444", $lineStyle = DashedLine())
+
+Deployment_Node(Produccion.Celulardelturista, "Celular del turista", $type="Android / iOS", $descr="Smartphone con el que el turista busca, reserva y paga.", $tags="Deployment Node", $link="") {
+  Deployment_Node(Produccion.Celulardelturista.Navegadorweb, "Navegador web", $type="Chrome / Safari", $descr="", $tags="Deployment Node", $link="") {
+    Container(Produccion.Celulardelturista.Navegadorweb.Webdelturista_1, "Web del turista", $techn="React (SPA)", $descr="Permite buscar tours, reservar una salida, registrar el boleto turístico y pagar en línea.", $tags="Container", $link="")
+  }
+
+}
+
+Deployment_Node(Produccion.Tabletdelaagencia, "Tablet de la agencia", $type="Android", $descr="Tablet en la oficina de Chivay, con conexión intermitente.", $tags="Deployment Node", $link="") {
+  Deployment_Node(Produccion.Tabletdelaagencia.Navegadorweb, "Navegador web", $type="Chrome (PWA, Service Worker + IndexedDB)", $descr="Guarda reservas presenciales sin conexión y las sincroniza al recuperar la red.", $tags="Deployment Node", $link="") {
+    Container(Produccion.Tabletdelaagencia.Navegadorweb.Portaldeagencias_1, "Portal de agencias", $techn="React (PWA)", $descr="Permite publicar tours con fechas y cupos, registrar reservas presenciales sin conexión y sincronizarlas; incluye las funciones del administrador.", $tags="Container", $link="")
+  }
+
+}
+
+Deployment_Node(Produccion.Proveedorcloud, "Proveedor cloud", $type="Cloud con Docker", $descr="Región cloud que aloja el backend de RutaColca.", $tags="Deployment Node", $link="") {
+  Deployment_Node(Produccion.Proveedorcloud.Balanceadordecarga, "Balanceador de carga", $type="Load balancer (HTTPS)", $descr="Termina TLS y reparte el tráfico entre las VM de la API; absorbe los picos de julio, agosto y feriados largos.", $tags="Infrastructure Node", $link="")
+  Deployment_Node(Produccion.Proveedorcloud.VMdelaAPI, "VM de la API (x2)", $type="Ubuntu 24.04 LTS", $descr="Máquina virtual Linux.", $tags="Deployment Node", $link="") {
+    Deployment_Node(Produccion.Proveedorcloud.VMdelaAPI.Docker, "Docker", $type="Docker Engine", $descr="", $tags="Deployment Node", $link="") {
+      Container(Produccion.Proveedorcloud.VMdelaAPI.Docker.APIdeRutaColca_1, "API de RutaColca", $techn="Java 21, Spring Boot", $descr="Gestiona tours, salidas, cupos, reservas, pagos, conciliación de cobros pendientes, validación de boletos, notificaciones a guías y reportes de ventas.", $tags="Container", $link="")
+    }
+
+  }
+
+  Deployment_Node(Produccion.Proveedorcloud.PostgreSQLgestionado, "PostgreSQL gestionado", $type="PostgreSQL 16 (managed)", $descr="Servicio de base de datos administrado por el proveedor, con respaldos automáticos.", $tags="Deployment Node", $link="") {
+    ContainerDb(Produccion.Proveedorcloud.PostgreSQLgestionado.Basededatos_1, "Base de datos", $techn="PostgreSQL 16", $descr="Almacena agencias, tours, salidas, cupos, reservas, pagos, cobros pendientes (outbox) y estado de validación de boletos.", $tags="Container,Database", $link="")
+  }
+
+}
+
+Rel(Produccion.Proveedorcloud.VMdelaAPI.Docker.APIdeRutaColca_1, Produccion.Proveedorcloud.PostgreSQLgestionado.Basededatos_1, "Lee y escribe datos de reservas en", $techn="JDBC", $tags="Relationship", $link="")
+Rel(Produccion.Celulardelturista.Navegadorweb.Webdelturista_1, Produccion.Proveedorcloud.Balanceadordecarga, "Envía búsquedas, reservas y boletos a", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(Produccion.Tabletdelaagencia.Navegadorweb.Portaldeagencias_1, Produccion.Proveedorcloud.Balanceadordecarga, "Sincroniza tours, reservas y aprobaciones con", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(Produccion.Proveedorcloud.Balanceadordecarga, Produccion.Proveedorcloud.VMdelaAPI.Docker.APIdeRutaColca_1, "Reparte las solicitudes entre las instancias de", $techn="HTTPS", $tags="Relationship", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

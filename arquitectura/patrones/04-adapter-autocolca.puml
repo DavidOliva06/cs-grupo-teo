@@ -1,0 +1,94 @@
+@startuml 04-adapter-autocolca
+title Escenario 4 — Adapter: validación del boleto turístico con AUTOCOLCA
+
+allowmixing
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "dominio.boleto" {
+  interface ValidadorBoleto <<Target>> {
+    + validar(numero : String) : ResultadoValidacion
+  }
+
+  class ResultadoValidacion {
+    + valido : boolean
+    + estado : EstadoBoleto
+    + vigenteHasta : LocalDate
+    + mensaje : String
+  }
+
+  enum EstadoBoleto {
+    VIGENTE
+    VENCIDO
+    INEXISTENTE
+    NO_DISPONIBLE
+  }
+}
+
+package "dominio.reserva" {
+  class ReservaService <<Client>> {
+    - validadorBoleto : ValidadorBoleto
+    + confirmarReserva(solicitud : SolicitudReserva) : Reserva
+  }
+}
+
+package "infraestructura.autocolca" {
+  class AutocolcaAdapter <<Adapter>> {
+    - cliente : AutocolcaClient
+    + validar(numero : String) : ResultadoValidacion
+    - traducir(resp : AutocolcaBoletoResponse) : ResultadoValidacion
+  }
+
+  class AutocolcaClient <<Adaptee>> {
+    - restClient : RestClient
+    - urlBase : String
+    - apiKey : String
+    + consultarBoleto(codBoleto : String) : AutocolcaBoletoResponse
+  }
+
+  class AutocolcaBoletoResponse <<DTO>> {
+    + cod_boleto : String
+    + estado_boleto : String
+    + fec_vencimiento : String
+    + cod_respuesta : int
+  }
+}
+
+cloud "Sistema de AUTOCOLCA\n(JSON/HTTPS)" as Autocolca
+
+ReservaService --> ValidadorBoleto : validar(numero)
+ValidadorBoleto ..> ResultadoValidacion
+ResultadoValidacion --> EstadoBoleto
+
+ValidadorBoleto <|.. AutocolcaAdapter
+AutocolcaAdapter --> AutocolcaClient : delega
+AutocolcaAdapter ..> AutocolcaBoletoResponse : traduce
+AutocolcaClient ..> AutocolcaBoletoResponse : devuelve
+AutocolcaClient --> Autocolca : GET /boletos/{cod_boleto}
+
+note left of ReservaService
+  El dominio solo conoce ValidadorBoleto.
+  No sabe nada de URL, credenciales
+  ni formato de AUTOCOLCA.
+end note
+
+note right of AutocolcaAdapter
+  validar(numero) {
+    try {
+      var resp = cliente.consultarBoleto(numero);
+      return traducir(resp);
+    } catch (RestClientException e) {
+      return ResultadoValidacion.noDisponible();
+    }
+  }
+  traducir: "V" -> VIGENTE, "X" -> VENCIDO,
+  404 -> INEXISTENTE, fecha "dd/MM/yyyy" -> LocalDate
+end note
+
+note bottom of Autocolca
+  Si AUTOCOLCA cambia su contrato,
+  solo cambian AutocolcaAdapter,
+  AutocolcaClient y el DTO.
+end note
+@enduml

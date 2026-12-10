@@ -1,0 +1,62 @@
+@startuml 01-reglas-arquitectura
+title Funciones de aptitud del ADR-002 (E2 · Disponibilidad) — ReglasArquitecturaE2Test (ArchUnit)
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam ArrowFontSize 11
+left to right direction
+
+package "com.rutacolca.api" as API {
+  class ReservaController
+  class WebhookPagoController
+}
+package "com.rutacolca.aplicacion.conciliacion" as APP {
+  class ConciliadorPagos
+}
+package "com.rutacolca.dominio" as DOM {
+  package "reserva" {
+    class ReservaService
+    interface CobroPendienteRepository
+  }
+  package "pago" as DOMPAGO {
+    interface MetodoPago {
+      + cobrar(reserva, clave)
+      + consultarEstado(clave)
+    }
+  }
+}
+package "com.rutacolca.infraestructura" as INF {
+  package "pago" as INFPAGO {
+    class PagoTarjeta
+    class PagoYape
+    class ClientePasarela
+  }
+  package "persistencia" {
+    class CobroPendienteRepositoryJdbc
+  }
+}
+
+ReservaController --> ReservaService #2e7d32
+WebhookPagoController --> ReservaService #2e7d32
+ConciliadorPagos --> ReservaService #2e7d32
+ReservaService --> MetodoPago #2e7d32 : cobrar() ✔ R3
+ConciliadorPagos --> MetodoPago #2e7d32 : cobrar() ✔ R3
+MetodoPago <|.. PagoTarjeta #2e7d32 : ✔ R4
+MetodoPago <|.. PagoYape #2e7d32 : ✔ R4
+PagoTarjeta --> ClientePasarela #2e7d32 : ✔ R2
+CobroPendienteRepository <|.. CobroPendienteRepositoryJdbc #2e7d32
+
+ReservaController ..> MetodoPago #c62828;line.dashed : ✘ R3 cobrar directo
+ReservaController ..> ClientePasarela #c62828;line.dashed : ✘ R2
+DOM ..> INF #c62828;line.dashed : ✘ R1 ReglaDependencias
+
+legend right
+  <color:#2e7d32>━━ dependencia permitida</color>
+  <color:#c62828>┅┅ dependencia prohibida (la prueba falla)</color>
+  R1  dominio no depende de infraestructura, api ni aplicacion
+  R2  solo infraestructura.pago usa ClientePasarela
+  R3  solo ReservaService y ConciliadorPagos invocan cobrar()
+  R4  las implementaciones de MetodoPago viven en infraestructura.pago
+  R5  sin ciclos entre capas (com.rutacolca.*)
+endlegend
+@enduml

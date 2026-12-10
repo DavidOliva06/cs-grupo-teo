@@ -1,0 +1,60 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Component View: RutaColca - API de RutaColca"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    18["<div style='font-weight: bold'>Pasarela de pagos</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Procesa pagos con tarjeta y<br />billetera móvil.</div>"]
+    style 18 fill:#999999,stroke:#6b6b6b,color:#ffffff
+    19["<div style='font-weight: bold'>WhatsApp Business</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Entrega mensajes a los guías.</div>"]
+    style 19 fill:#999999,stroke:#6b6b6b,color:#ffffff
+    20["<div style='font-weight: bold'>Sistema de AUTOCOLCA</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Emite y valida el boleto<br />turístico del Colca.</div>"]
+    style 20 fill:#999999,stroke:#6b6b6b,color:#ffffff
+
+    subgraph 5 ["RutaColca"]
+      style 5 fill:#ffffff,stroke:#0b4884,color:#0b4884
+
+      subgraph 8 ["API de RutaColca"]
+        style 8 fill:#ffffff,stroke:#2e6295,color:#2e6295
+
+        10["<div style='font-weight: bold'>Servicio de reservas</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring (@Service, @Transactional)]</div><div style='font-size: 80%; margin-top:10px'>Crea la reserva<br />PAGO_PENDIENTE y su cobro<br />pendiente en una sola<br />transacción; luego confirma<br />la reserva o libera el cupo y<br />publica ReservaConfirmada.</div>"]
+        style 10 fill:#85bbf0,stroke:#5d82a8,color:#000000
+        11["<div style='font-weight: bold'>Validador de boletos</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring (@Component)]</div><div style='font-size: 80%; margin-top:10px'>Traduce la validación del<br />boleto al contrato de<br />AUTOCOLCA (patrón Adapter).</div>"]
+        style 11 fill:#85bbf0,stroke:#5d82a8,color:#000000
+        12["<div style='font-weight: bold'>Módulo Pagos</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring, Resilience4j]</div><div style='font-size: 80%; margin-top:10px'>Cobra y consulta el estado de<br />cada cobro con timeout de 5<br />s, circuit breaker y clave de<br />idempotencia (patrón<br />Strategy: MetodoPago).</div>"]
+        style 12 fill:#85bbf0,stroke:#5d82a8,color:#000000
+        13["<div style='font-weight: bold'>Conciliador de pagos</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring (@Scheduled), ShedLock]</div><div style='font-size: 80%; margin-top:10px'>Cada 1 min, con la pasarela<br />disponible, toma los cobros<br />pendientes, los consulta o<br />reintenta y confirma o libera<br />cada reserva.</div>"]
+        style 13 fill:#85bbf0,stroke:#0b4884,color:#000000
+        14["<div style='font-weight: bold'>Receptor de notificaciones de pago</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring MVC (@RestController)]</div><div style='font-size: 80%; margin-top:10px'>Recibe el resultado de los<br />cobros que notifica la<br />pasarela y valida su firma<br />HMAC.</div>"]
+        style 14 fill:#85bbf0,stroke:#0b4884,color:#000000
+        15["<div style='font-weight: bold'>Notificadores</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring (@TransactionalEventListener)]</div><div style='font-size: 80%; margin-top:10px'>Avisan al turista, al guía y<br />a la agencia cuando se<br />confirma una reserva (patrón<br />Observer).</div>"]
+        style 15 fill:#85bbf0,stroke:#5d82a8,color:#000000
+        16["<div style='font-weight: bold'>Repositorios</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Data JPA]</div><div style='font-size: 80%; margin-top:10px'>Leen y escriben reservas,<br />cupos y cobros pendientes<br />(outbox).</div>"]
+        style 16 fill:#85bbf0,stroke:#5d82a8,color:#000000
+        9["<div style='font-weight: bold'>Controlador de reservas</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring MVC (@RestController)]</div><div style='font-size: 80%; margin-top:10px'>Recibe las solicitudes de<br />reserva y las consultas del<br />estado del pago.</div>"]
+        style 9 fill:#85bbf0,stroke:#5d82a8,color:#000000
+      end
+
+      17[("<div style='font-weight: bold'>Base de datos</div><div style='font-size: 70%; margin-top: 0px'>[Container: PostgreSQL 16]</div><div style='font-size: 80%; margin-top:10px'>Almacena agencias, tours,<br />salidas, cupos, reservas,<br />pagos, cobros pendientes<br />(outbox) y estado de<br />validación de boletos.</div>")]
+      style 17 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      6["<div style='font-weight: bold'>Web del turista</div><div style='font-size: 70%; margin-top: 0px'>[Container: React (SPA)]</div><div style='font-size: 80%; margin-top:10px'>Permite buscar tours,<br />reservar una salida,<br />registrar el boleto turístico<br />y pagar en línea.</div>"]
+      style 6 fill:#438dd5,stroke:#2e6295,color:#ffffff
+    end
+
+    6-. "<div>Envía reservas y consulta el<br />estado del pago en</div><div style='font-size: 70%'>[JSON/HTTPS]</div>" .->9
+    9-. "<div>Delega la reserva y la<br />consulta de estado a</div><div style='font-size: 70%'></div>" .->10
+    10-. "<div>Valida el boleto antes de<br />cobrar con</div><div style='font-size: 70%'></div>" .->11
+    11-. "<div>Consulta el boleto turístico<br />en</div><div style='font-size: 70%'>[JSON/HTTPS]</div>" .->20
+    10-. "<div>Guarda reservas, cupos y<br />cobros pendientes con</div><div style='font-size: 70%'></div>" .->16
+    10-. "<div>Solicita el cobro con clave<br />de idempotencia a</div><div style='font-size: 70%'></div>" .->12
+    10-. "<div>Publica el evento<br />ReservaConfirmada para</div><div style='font-size: 70%'>[Spring ApplicationEvent]</div>" .->15
+    12-. "<div>Cobra y consulta el estado de<br />los cobros en</div><div style='font-size: 70%'>[JSON/HTTPS]</div>" .->18
+    13-. "<div>Toma los cobros pendientes<br />(FOR UPDATE SKIP LOCKED) de</div><div style='font-size: 70%'></div>" .->16
+    13-. "<div>Consulta o reintenta cada<br />cobro pendiente con</div><div style='font-size: 70%'></div>" .->12
+    13-. "<div>Aplica el resultado de cada<br />cobro con</div><div style='font-size: 70%'></div>" .->10
+    18-. "<div>Notifica el resultado de los<br />cobros a</div><div style='font-size: 70%'>[JSON/HTTPS (firma HMAC)]</div>" .->14
+    14-. "<div>Aplica el resultado<br />notificado con</div><div style='font-size: 70%'></div>" .->10
+    16-. "<div>Lee y escribe reservas, cupos<br />y cobros pendientes en</div><div style='font-size: 70%'>[JDBC]</div>" .->17
+    15-. "<div>Envía itinerarios y listas de<br />grupo a través de</div><div style='font-size: 70%'>[JSON/HTTPS]</div>" .->19
+
+  end

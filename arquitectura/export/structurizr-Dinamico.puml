@@ -1,0 +1,50 @@
+@startuml
+title <size:24>Dynamic View: RutaColca</size>\n<size:24>Reservar y pagar un tour</size>
+
+set separator none
+left to right direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Container>
+
+AddElementTag("Software System,Externo", $bgColor="#999999", $borderColor="#6b6b6b", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Container,Database", $bgColor="#438dd5", $borderColor="#2e6295", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Person", $bgColor="#08427b", $borderColor="#052e56", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Container", $bgColor="#438dd5", $borderColor="#2e6295", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+
+AddRelTag("Relationship", $textColor="#444444", $lineColor="#444444", $lineStyle = DashedLine())
+
+AddBoundaryTag("Software System", $bgColor="#ffffff", $borderColor="#0b4884", $fontColor="#0b4884", $shadowing="", $borderStyle="solid")
+
+System_Boundary("RutaColca_boundary", "RutaColca", $tags="Software System") {
+  ContainerDb(RutaColca.Basededatos, "Base de datos", $techn="PostgreSQL 16", $descr="Almacena agencias, tours, salidas, cupos, reservas, pagos, cobros pendientes (outbox) y estado de validación de boletos.", $tags="Container,Database", $link="")
+  Container(RutaColca.Webdelturista, "Web del turista", $techn="React (SPA)", $descr="Permite buscar tours, reservar una salida, registrar el boleto turístico y pagar en línea.", $tags="Container", $link="")
+  Container(RutaColca.APIdeRutaColca, "API de RutaColca", $techn="Java 21, Spring Boot", $descr="Gestiona tours, salidas, cupos, reservas, pagos, conciliación de cobros pendientes, validación de boletos, notificaciones a guías y reportes de ventas.", $tags="Container", $link="")
+}
+
+Person(Turista, "Turista", $descr="Busca tours, reserva una salida y paga en línea.", $tags="Person", $link="")
+Person(Guíadeturismo, "Guía de turismo", $descr="Recibe el itinerario y la lista del grupo por WhatsApp.", $tags="Person", $link="")
+System(Pasareladepagos, "Pasarela de pagos", $descr="Procesa pagos con tarjeta y billetera móvil.", $tags="Software System,Externo", $link="")
+System(WhatsAppBusiness, "WhatsApp Business", $descr="Entrega mensajes a los guías.", $tags="Software System,Externo", $link="")
+System(SistemadeAUTOCOLCA, "Sistema de AUTOCOLCA", $descr="Emite y valida el boleto turístico del Colca.", $tags="Software System,Externo", $link="")
+
+Rel(Turista, RutaColca.Webdelturista, "1: Elige una salida, registra su número de boleto y confirma el pago en", $techn="HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.Webdelturista, RutaColca.APIdeRutaColca, "2: Envía la solicitud de reserva con la salida, el boleto y el medio de pago a", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca, SistemadeAUTOCOLCA, "3: Valida el número de boleto turístico contra", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca, RutaColca.Basededatos, "4: Guarda la reserva PAGO_PENDIENTE, retiene el cupo y registra el cobro pendiente, en una sola transacción, en", $techn="JDBC", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca, Pasareladepagos, "5: Cobra el monto de la reserva, con la clave de idempotencia, a través de", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca, RutaColca.Basededatos, "6: Confirma la reserva y cierra el cobro pendiente en", $techn="JDBC", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca, WhatsAppBusiness, "7: Envía el itinerario y la lista del grupo, un día antes de la salida, a través de", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(WhatsAppBusiness, Guíadeturismo, "8: Entrega el itinerario y la lista del grupo a", $techn="", $tags="Relationship", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

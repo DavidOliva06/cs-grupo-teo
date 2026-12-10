@@ -1,0 +1,14 @@
+$ ./ejecutar.sh violacion   # agrega ReservaRapidaController, que cobra sin outbox
+ReglasArquitecturaE2Test (ArchUnit) — funciones de aptitud del ADR-002
+  ✔ r1_dominio_no_depende_de_capas_externas
+  ✘ r2_solo_el_modulo_pagos_usa_el_cliente_de_la_pasarela
+      Architecture Violation [Priority: MEDIUM] - Rule 'no classes that reside outside of package '..infraestructura.pago..' should depend on classes that are assignable to com.rutacolca.infraestructura.pago.ClientePasarela, because toda llamada a la pasarela debe pasar por el timeout de 5 s y el circuit breaker (ADR-002)' was violated (1 times):
+      Constructor <com.rutacolca.api.ReservaRapidaController.<init>()> calls constructor <com.rutacolca.infraestructura.pago.ClientePasarela.<init>()> in (ReservaRapidaController.java:16)
+  ✘ r3_solo_reservaService_y_conciliador_invocan_cobrar
+      Architecture Violation [Priority: MEDIUM] - Rule 'methods that have name 'cobrar' and are declared in classes that are assignable to com.rutacolca.dominio.pago.MetodoPago should only be called by classes that simple name 'ReservaService' or simple name 'ConciliadorPagos', because un cobro sin reserva PAGO_PENDIENTE y cobro_pendiente previos se perdería si cae la pasarela (E2: 0 reservas pagadas perdidas)' was violated (1 times):
+      Method <com.rutacolca.api.ReservaRapidaController.cobrarYa(java.lang.Long)> calls method <com.rutacolca.infraestructura.pago.PagoTarjeta.cobrar(com.rutacolca.dominio.reserva.Reserva, java.lang.String)> in (ReservaRapidaController.java:20)
+  ✔ r4_las_estrategias_de_pago_viven_en_infraestructura_pago
+  ✔ r5_sin_ciclos_entre_capas
+
+Pruebas: 5  Exitosas: 3  Fallidas: 2  Tiempo: 901 ms
+BUILD FAILURE

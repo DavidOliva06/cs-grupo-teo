@@ -1,0 +1,57 @@
+@startuml
+title <size:24>Container View: RutaColca</size>\n<size:24>Diagrama de contenedores del sistema RutaColca (C4 nivel 2).</size>
+
+set separator none
+left to right direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Container>
+
+AddElementTag("Software System,Externo", $bgColor="#999999", $borderColor="#6b6b6b", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Container,Database", $bgColor="#438dd5", $borderColor="#2e6295", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Person", $bgColor="#08427b", $borderColor="#052e56", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+AddElementTag("Container", $bgColor="#438dd5", $borderColor="#2e6295", $fontColor="#ffffff", $sprite="", $shadowing="", $borderStyle="solid")
+
+AddRelTag("Relationship", $textColor="#444444", $lineColor="#444444", $lineStyle = DashedLine())
+
+AddBoundaryTag("Software System", $bgColor="#ffffff", $borderColor="#0b4884", $fontColor="#0b4884", $shadowing="", $borderStyle="solid")
+
+Person(Turista, "Turista", $descr="Busca tours, reserva una salida y paga en línea.", $tags="Person", $link="")
+Person(Operadordeagencia, "Operador de agencia", $descr="Publica tours con fechas y cupos, y registra reservas presenciales.", $tags="Person", $link="")
+Person(Guíadeturismo, "Guía de turismo", $descr="Recibe el itinerario y la lista del grupo por WhatsApp.", $tags="Person", $link="")
+Person(Administrador, "Administrador", $descr="Aprueba agencias y revisa reportes de ventas.", $tags="Person", $link="")
+System(Pasareladepagos, "Pasarela de pagos", $descr="Procesa pagos con tarjeta y billetera móvil.", $tags="Software System,Externo", $link="")
+System(WhatsAppBusiness, "WhatsApp Business", $descr="Entrega mensajes a los guías.", $tags="Software System,Externo", $link="")
+System(SistemadeAUTOCOLCA, "Sistema de AUTOCOLCA", $descr="Emite y valida el boleto turístico del Colca.", $tags="Software System,Externo", $link="")
+
+System_Boundary("RutaColca_boundary", "RutaColca", $tags="Software System") {
+  ContainerDb(RutaColca.Basededatos, "Base de datos", $techn="PostgreSQL 16", $descr="Almacena agencias, tours, salidas, cupos, reservas, pagos, cobros pendientes (outbox) y estado de validación de boletos.", $tags="Container,Database", $link="")
+  Container(RutaColca.Webdelturista, "Web del turista", $techn="React (SPA)", $descr="Permite buscar tours, reservar una salida, registrar el boleto turístico y pagar en línea.", $tags="Container", $link="")
+  Container(RutaColca.Portaldeagencias, "Portal de agencias", $techn="React (PWA)", $descr="Permite publicar tours con fechas y cupos, registrar reservas presenciales sin conexión y sincronizarlas; incluye las funciones del administrador.", $tags="Container", $link="")
+  Container(RutaColca.APIdeRutaColca, "API de RutaColca", $techn="Java 21, Spring Boot", $descr="Gestiona tours, salidas, cupos, reservas, pagos, conciliación de cobros pendientes, validación de boletos, notificaciones a guías y reportes de ventas.", $tags="Container", $link="")
+}
+
+Rel(Turista, RutaColca.Webdelturista, "Busca y reserva salidas de tour en", $techn="HTTPS", $tags="Relationship", $link="")
+Rel(Turista, Pasareladepagos, "Ingresa sus datos de pago en", $techn="HTTPS", $tags="Relationship", $link="")
+Rel(Operadordeagencia, RutaColca.Portaldeagencias, "Publica tours y registra reservas en", $techn="HTTPS", $tags="Relationship", $link="")
+Rel(Administrador, RutaColca.Portaldeagencias, "Aprueba agencias y consulta ventas en", $techn="HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.Webdelturista, RutaColca.APIdeRutaColca, "Envía búsquedas, reservas y boletos a", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.Portaldeagencias, RutaColca.APIdeRutaColca, "Sincroniza tours, reservas y aprobaciones con", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca, RutaColca.Basededatos, "Lee y escribe datos de reservas en", $techn="JDBC", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca, Pasareladepagos, "Cobra las reservas a través de", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca, SistemadeAUTOCOLCA, "Valida los boletos turísticos contra", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(RutaColca.APIdeRutaColca, WhatsAppBusiness, "Envía itinerarios y listas de grupo a través de", $techn="JSON/HTTPS", $tags="Relationship", $link="")
+Rel(WhatsAppBusiness, Guíadeturismo, "Entrega el itinerario y la lista del grupo a", $techn="", $tags="Relationship", $link="")
+Rel(Pasareladepagos, RutaColca.APIdeRutaColca, "Notifica el resultado de los cobros a", $techn="JSON/HTTPS (webhook firmado)", $tags="Relationship", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

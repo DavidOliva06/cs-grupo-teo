@@ -1,0 +1,105 @@
+@startuml 01-strategy-pago
+title Escenario 1 — Strategy: cobro de la reserva con tarjeta, Yape o PayPal
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "dominio.reserva" {
+  class ReservaService {
+    - selectorPago : SelectorMetodoPago
+    + confirmarReserva(solicitud : SolicitudReserva) : Reserva
+  }
+
+  class SolicitudReserva {
+    + salidaId : Long
+    + numeroBoleto : String
+    + tipoPago : TipoPago
+  }
+
+  class Reserva {
+    + id : Long
+    + montoTotal : BigDecimal
+    + moneda : String
+  }
+}
+
+package "dominio.pago" {
+  interface MetodoPago <<Strategy>> {
+    + tipo() : TipoPago
+    + cobrar(reserva : Reserva) : ResultadoPago
+  }
+
+  class SelectorMetodoPago <<Context>> {
+    - metodos : Map<TipoPago, MetodoPago>
+    + SelectorMetodoPago(metodos : List<MetodoPago>)
+    + obtener(tipo : TipoPago) : MetodoPago
+  }
+
+  enum TipoPago {
+    TARJETA
+    YAPE
+    PAYPAL
+  }
+
+  class ResultadoPago {
+    + aprobado : boolean
+    + codigoTransaccion : String
+    + mensaje : String
+  }
+}
+
+package "infraestructura.pago" {
+  class PagoTarjeta <<ConcreteStrategy>> {
+    + tipo() : TipoPago
+    + cobrar(reserva : Reserva) : ResultadoPago
+  }
+
+  class PagoYape <<ConcreteStrategy>> {
+    + tipo() : TipoPago
+    + cobrar(reserva : Reserva) : ResultadoPago
+  }
+
+  class PagoPayPal <<ConcreteStrategy>> {
+    + tipo() : TipoPago
+    + cobrar(reserva : Reserva) : ResultadoPago
+  }
+
+  class PagoPlin <<ConcreteStrategy>> #line.dashed {
+    + tipo() : TipoPago
+    + cobrar(reserva : Reserva) : ResultadoPago
+  }
+}
+
+ReservaService --> SelectorMetodoPago : usa
+ReservaService ..> SolicitudReserva
+ReservaService ..> Reserva : crea
+SelectorMetodoPago o--> "1..*" MetodoPago : metodos
+MetodoPago ..> ResultadoPago : devuelve
+MetodoPago ..> TipoPago
+
+MetodoPago <|.. PagoTarjeta
+MetodoPago <|.. PagoYape
+MetodoPago <|.. PagoPayPal
+MetodoPago <|.. PagoPlin
+
+note right of SelectorMetodoPago
+  Spring inyecta todos los beans que
+  implementan MetodoPago (List<MetodoPago>)
+  y el selector los indexa por tipo().
+  La API elige la estrategia según el
+  medio de pago que escogió el turista.
+end note
+
+note bottom of PagoPlin
+  Extensión futura: basta con agregar
+  esta clase (@Component). ReservaService
+  no cambia (principio abierto/cerrado).
+end note
+
+note left of ReservaService
+  MetodoPago metodo =
+    selectorPago.obtener(solicitud.tipoPago);
+  ResultadoPago r = metodo.cobrar(reserva);
+end note
+@enduml

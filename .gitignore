@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.json
+htmlcov/
+.venv/
+venv/
+
+# Java (función de aptitud)
+arquitectura/funcion-aptitud/target/
+arquitectura/funcion-aptitud/lib/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

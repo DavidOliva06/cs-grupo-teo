@@ -1,0 +1,62 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Deployment View: RutaColca - Produccion"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 55 ["Celular del turista"]
+      style 55 fill:#ffffff,stroke:#b2b2b2,color:#000000
+
+      subgraph 56 ["Navegador web"]
+        style 56 fill:#ffffff,stroke:#b2b2b2,color:#000000
+
+        57["<div style='font-weight: bold'>Web del turista</div><div style='font-size: 70%; margin-top: 0px'>[Container: React (SPA)]</div><div style='font-size: 80%; margin-top:10px'>Permite buscar tours,<br />reservar una salida,<br />registrar el boleto turístico<br />y pagar en línea.</div>"]
+        style 57 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      end
+
+    end
+
+    subgraph 58 ["Tablet de la agencia"]
+      style 58 fill:#ffffff,stroke:#b2b2b2,color:#000000
+
+      subgraph 59 ["Navegador web"]
+        style 59 fill:#ffffff,stroke:#b2b2b2,color:#000000
+
+        60["<div style='font-weight: bold'>Portal de agencias</div><div style='font-size: 70%; margin-top: 0px'>[Container: React (PWA)]</div><div style='font-size: 80%; margin-top:10px'>Permite publicar tours con<br />fechas y cupos, registrar<br />reservas presenciales sin<br />conexión y sincronizarlas;<br />incluye las funciones del<br />administrador.</div>"]
+        style 60 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      end
+
+    end
+
+    subgraph 61 ["Proveedor cloud"]
+      style 61 fill:#ffffff,stroke:#b2b2b2,color:#000000
+
+      62["<div style='font-weight: bold'>Balanceador de carga</div><div style='font-size: 70%; margin-top: 0px'>[Infrastructure Node: Load balancer (HTTPS)]</div><div style='font-size: 80%; margin-top:10px'>Termina TLS y reparte el<br />tráfico entre las VM de la<br />API; absorbe los picos de<br />julio, agosto y feriados<br />largos.</div>"]
+      style 62 fill:#ffffff,stroke:#b2b2b2,color:#000000
+      subgraph 63 ["VM de la API"]
+        style 63 fill:#ffffff,stroke:#b2b2b2,color:#000000
+
+        subgraph 64 ["Docker"]
+          style 64 fill:#ffffff,stroke:#b2b2b2,color:#000000
+
+          65["<div style='font-weight: bold'>API de RutaColca</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21, Spring Boot]</div><div style='font-size: 80%; margin-top:10px'>Gestiona tours, salidas,<br />cupos, reservas, pagos,<br />conciliación de cobros<br />pendientes, validación de<br />boletos, notificaciones a<br />guías y reportes de ventas.</div>"]
+          style 65 fill:#438dd5,stroke:#2e6295,color:#ffffff
+        end
+
+      end
+
+      subgraph 68 ["PostgreSQL gestionado"]
+        style 68 fill:#ffffff,stroke:#b2b2b2,color:#000000
+
+        69[("<div style='font-weight: bold'>Base de datos</div><div style='font-size: 70%; margin-top: 0px'>[Container: PostgreSQL 16]</div><div style='font-size: 80%; margin-top:10px'>Almacena agencias, tours,<br />salidas, cupos, reservas,<br />pagos, cobros pendientes<br />(outbox) y estado de<br />validación de boletos.</div>")]
+        style 69 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      end
+
+    end
+
+    65-. "<div>Lee y escribe datos de<br />reservas en</div><div style='font-size: 70%'>[JDBC]</div>" .->69
+    57-. "<div>Envía búsquedas, reservas y<br />boletos a</div><div style='font-size: 70%'>[JSON/HTTPS]</div>" .->62
+    60-. "<div>Sincroniza tours, reservas y<br />aprobaciones con</div><div style='font-size: 70%'>[JSON/HTTPS]</div>" .->62
+    62-. "<div>Reparte las solicitudes entre<br />las instancias de</div><div style='font-size: 70%'>[HTTPS]</div>" .->65
+
+  end
