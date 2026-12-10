@@ -16,4 +16,33 @@
 | 6 | 3, 11 y 22–23 | Agrega una notificación por correo que la historia no pide y la implementa con `subprocess.run(..., shell=True)` interpolando `correo_cliente` sin validar. | Inyección de comandos (un correo como `x@y.pe; rm -rf /` se ejecuta en el servidor) y efecto secundario fuera del alcance de la historia. | 3. Estilo y errores (ruff S602) y 4. Seguridad (bandit B602); el alcance no pedido solo lo detecta la revisión humana. |
 | 7 | `test_reembolso_ia.py` 10 | `test_reembolso_medio` afirma que 72 h da 50 %: la prueba se escribió desde el código y no desde la spec, y confirma el defecto 2. Las pruebas no verifican céntimos, el límite del agente ni entradas inválidas. | Falsa seguridad: «3/3 pruebas pasan» mientras el código incumple la historia. | Ninguna compuerta lo marca como defecto de la prueba; la compuerta 1 lo deja en evidencia al fallar las pruebas de la spec, pero reconocerlo requiere revisión humana (Anexo A). |
 
-<!-- Paso 3 (decisión y comentario de revisión) y comparación con la revisión de la IA (P1): se agregan en los siguientes pasos. -->
+## Paso 3. Decisión
+
+**Decisión: Solicitar cambios.** El PR no se puede fusionar: tiene dos defectos críticos de seguridad y cuatro que incumplen la HU-RC-21. Además, sus propias pruebas confirman uno de esos errores en lugar de detectarlo.
+
+### Comentario de revisión en GitHub (Request changes)
+
+> Gracias por el PR. Lo revisamos contra `specs/hu-rc-21/spec.md` con la lista de verificación del equipo y no se puede fusionar tal como está. Estos son los defectos, del más grave al menos grave:
+>
+> | Gravedad | Defecto (líneas) | Qué pedimos corregir |
+> |----------|------------------|----------------------|
+> | Crítica | Inyección de comandos y efecto no pedido (3, 11, 22–23): `subprocess.run(..., shell=True)` con `correo_cliente` sin validar, para enviar un correo que la historia no pide. | Eliminar la notificación por correo, el parámetro `correo_cliente` y el `import subprocess`. Si el negocio quiere avisar al cliente, que se abra otra historia, con su propia revisión. |
+> | Crítica | Dependencia no aprobada (5–8): `reembolsos_peru` no existe en el proyecto ni en `calidad/dependencias_aprobadas.txt`, y el `try/except` cambia de comportamiento en silencio. | Quitar la importación y redondear con la biblioteca estándar: `Decimal.quantize(Decimal("0.01"), ROUND_HALF_UP)`. |
+> | Alta | Límite escrito a mano (21): `monto > 500` en vez de `politica.LIMITE_AGENTE` (S/ 300). Hoy los reembolsos de S/ 300.01 a S/ 500 se aprueban sin supervisor. | Importar `LIMITE_AGENTE` de `rutacolca.politica` y comparar `monto > LIMITE_AGENTE`. |
+> | Alta | Sin validación de entradas (11–19): acepta montos ≤ 0 o > 10 000, horas negativas y motivos desconocidos. | Lanzar `ValueError` en esos casos, y validar el motivo contra `politica.MOTIVOS`. |
+> | Media | Borde de 72 h (14): `> 72` devuelve 50 % con 72 h exactas; la spec exige 100 %. | Usar `>= 72`. |
+> | Media | Dinero en float (8, 20): `round` redondea la mitad al par (S/ 60.125 da 60.12) y devuelve `float`. | Recibir el monto como `Decimal(str(monto))`, calcular con `Decimal` y devolver `Decimal` con dos decimales, redondeando la mitad hacia arriba. |
+> | Media | Pruebas que confirman el error (`test_reembolso_ia.py`, 10): `test_reembolso_medio` espera 50 % con 72 h, el comportamiento defectuoso. | Borrar esa aserción y usar las pruebas de `tests/`, escritas desde la especificación, como criterio de aceptación. |
+>
+> Para aprobar pedimos además que el PR pase `python calidad/verificar.py rutacolca.reembolso` con 7/7 compuertas, que el código viva en `rutacolca/reembolso.py` y que la descripción del PR no afirme «todas las pruebas pasan» si solo se refiere a las pruebas que trae el mismo PR.
+
+### ¿Bastan las 3 pruebas que pasan y la descripción «todas las pruebas pasan»?
+
+No, por cuatro razones:
+
+- **Vienen del código, no de la especificación:** `test_reembolso_medio` afirma que 72 h da 50 %, que es justo el defecto de la línea 14. Una prueba así confirma el error en lugar de detectarlo.
+- **Casi no miran el monto:** dos de las tres pruebas solo revisan el porcentaje. La única que compara el monto usa S/ 100 con 100 %, así que nunca prueba céntimos ni redondeo.
+- **No cubren el resto de la historia:** no hay ningún caso del límite del agente, de entradas inválidas ni de los bordes de 24 h y 72 h.
+- **No es evidencia independiente:** el mismo autor escribió el código y sus pruebas, y la frase «todas las pruebas pasan» se refiere solo a esas tres.
+
+<!-- Paso 4 (socialización) y comparación con la revisión de la IA (P1): se agregan en los siguientes pasos. -->
