@@ -66,6 +66,30 @@ No, por cuatro razones:
 | 3. La cobertura del borrador es 94 %. ¿Qué dice eso de la cobertura como medida de calidad? | La cobertura dice qué líneas se ejecutaron, no si el resultado se verificó contra la regla correcta. El borrador tiene 94 % y aun así falla 8 de 15 pruebas de la especificación. Es una condición necesaria (código sin probar es riesgo seguro), pero no suficiente; por eso hay 7 compuertas y ninguna basta sola. |
 | 4. ¿Qué medirían para saber si la IA realmente acelera a su equipo? | El tiempo total desde la historia hasta el merge, incluida la revisión, no solo el tiempo de escribir código. Además: cuántas veces hubo que corregir al asistente, cuántos defectos llegan a la revisión o después del merge, cuántos PR se rechazan por compuertas y cuánto retrabajo hay. Se compara con una tarea parecida hecha sin IA (DORA 2025: la IA amplifica lo que el equipo ya hace bien o mal). |
 
+## Paso 5. Pruebas de la especificación sobre el borrador
+
+Ejecutado el 10/12/2026 con Python 3.13 (salidas completas en `evidencia/paso5-*.txt`).
+
+![Pruebas de la spec sobre el borrador: 8 fallan, 7 pasan](evidencia/paso5-pytest-spec-borrador.png)
+
+![Pruebas del PR de la IA: 3 pasan](evidencia/paso5-pytest-tests-ia.png)
+
+| Prueba de la spec que falla | Qué obtiene el borrador | Defecto (Paso 2) |
+|-----------------------------|-------------------------|------------------|
+| `test_porcentaje_por_anticipacion_del_cliente[72-100]` | 50 % con 72 h exactas | 2 · `> 72` |
+| `test_redondeo_mitad_hacia_arriba` | 60.12 (`float`) en lugar de `Decimal("60.13")` | 3 · `float` y `round` |
+| `test_deriva_a_supervisor_segun_la_politica` | S/ 400 no se deriva | 4 · límite 500 a mano |
+| `test_rechaza_entradas_invalidas` (5 casos) | Devuelve un resultado en vez de `ValueError` | 5 · sin validación |
+
+Las 7 pruebas que pasan son las que el borrador cumple por casualidad: anticipaciones lejos de los bordes (100, 71.9, 24, 23.9 y 0 h) y los motivos clima y operador con un monto redondo. Los defectos 1 y 6 (dependencia y `shell=True`) no los detecta ninguna prueba; los detectan las compuertas 3, 4 y 6 (Paso 7).
+
+**¿Por qué una de las pruebas de la IA confirma su propio error?**
+
+- **Escrita desde el código:** `test_reembolso_medio` (`tests_ia/test_reembolso_ia.py`, línea 10) afirma que una cancelación del cliente con 72 h da 50 %. La IA escribió esa prueba mirando lo que hace su propio código (`horas_antes > 72`), no lo que pide la spec (72 h o más → 100 %).
+- **Código y prueba comparten el mismo error:** la prueba pasa porque el código y la prueba se equivocan de la misma manera. Su `assert` vuelve permanente el error en lugar de detectarlo.
+- **Contradice la spec:** la prueba equivalente de la especificación (`[72-100]`) falla con el mismo borrador. Las dos pruebas no pueden pasar a la vez con ningún código; la que está mal es la de la IA.
+- **Una prueba solo verifica si su oráculo es independiente:** el oráculo es el resultado esperado, y aquí no lo es. Cuando quien escribe el código también decide qué resultado es correcto, «3/3 pruebas pasan» no demuestra nada.
+
 ## Comparación con la revisión de la IA (prompt P1)
 
 Gemini («Hydrogen», modo Alto) recibió el prompt P1 en un chat nuevo, sin ver la revisión del grupo. Prompt y respuesta completos en [`evidencia/p1-prompt.txt`](evidencia/p1-prompt.txt) y [`evidencia/p1-respuesta-gemini.md`](evidencia/p1-respuesta-gemini.md).
