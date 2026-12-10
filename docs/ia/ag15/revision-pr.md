@@ -90,6 +90,47 @@ Las 7 pruebas que pasan son las que el borrador cumple por casualidad: anticipac
 - **Contradice la spec:** la prueba equivalente de la especificación (`[72-100]`) falla con el mismo borrador. Las dos pruebas no pueden pasar a la vez con ningún código; la que está mal es la de la IA.
 - **Una prueba solo verifica si su oráculo es independiente:** el oráculo es el resultado esperado, y aquí no lo es. Cuando quien escribe el código también decide qué resultado es correcto, «3/3 pruebas pasan» no demuestra nada.
 
+## Paso 6. Implementación con TDD (asistente en modo agente)
+
+**Asistente:** Claude Code (Claude Opus 5.5), siguiendo `AGENTS.md`. Trabajó una tarea por vez; el grupo revisó cada diff antes de aprobar la siguiente. Salidas de rojo y verde por tarea en `evidencia/tdd/`.
+
+| Tarea | Prueba(s) que la guían | Rojo | Verde | Revisión del grupo |
+|-------|------------------------|------|-------|--------------------|
+| T1. Porcentaje según motivo y anticipación | `test_porcentaje_…` (6), `test_clima_y_operador_…` (2) | El módulo no existe (`ModuleNotFoundError`) | 8 pasan | Aprobada sin cambios |
+| T2. Monto en `Decimal`, redondeo mitad hacia arriba | `test_redondeo_mitad_hacia_arriba` | `Decimal('60.125') != Decimal('60.13')` | 1 pasa | Aprobada sin cambios |
+| T3. Derivación con `politica.LIMITE_AGENTE` | `test_deriva_a_supervisor_segun_la_politica` | S/ 520 por clima no se derivaba | 1 pasa | Aprobada; el grupo confirmó que el límite se compara con el **monto del reembolso** |
+| T4. Validación de entradas (`ValueError`) | `test_rechaza_entradas_invalidas` (5) | `DID NOT RAISE ValueError` ×5 | 5 pasan (15/15) | Aprobada; el grupo aceptó dejar `MONTO_MAXIMO` en `reembolso.py` y no en `politica.py` |
+| T5. Compuertas | `calidad/verificar.py` | — | 7/7 | — |
+
+**Correcciones al asistente: 0.** El asistente hizo **2 consultas** que exige `AGENTS.md` (interpretación del límite y ubicación del tope de S/ 10 000) y el grupo las resolvió antes de aprobar.
+
+![Pruebas de la spec sobre rutacolca/reembolso.py: 15/15](evidencia/paso6-pytest-rutacolca.png)
+
+## Paso 7. Compuertas de calidad
+
+![Compuertas sobre rutacolca/reembolso.py: 7/7](evidencia/paso7-verificar-rutacolca.png)
+
+![Compuertas sobre el borrador de la IA: 2/7](evidencia/paso7-verificar-borrador.png)
+
+| Compuerta | Borrador de la IA | `rutacolca.reembolso` | Defectos del Paso 2 que detecta |
+|-----------|-------------------|-----------------------|---------------------------------|
+| 1. Pruebas de la spec | FALLA (8 fallan) | PASA (15/15) | 2, 3, 4 y 5 |
+| 2. Cobertura ≥ 90 % | PASA (94 %) | PASA (91 %) | Ninguno |
+| 3. Estilo y errores (ruff) | FALLA (S602) | PASA | 6 (`shell=True`) |
+| 4. Seguridad (bandit) | FALLA (B602) | PASA | 6 (`shell=True`) |
+| 5. Complejidad ≤ 10 | PASA (6) | PASA (5) | Ninguno |
+| 6. Dependencias aprobadas | FALLA (`reembolsos_peru`) | PASA | 1 |
+| 7. Regla de la política | FALLA (límite a mano) | PASA | 4 |
+
+**¿Por qué ninguna compuerta basta sola?**
+
+- **Cobertura y complejidad no detectan nada:** el borrador las pasa con 94 % y 6, y aun así tiene 6 defectos. Medir cuánto código se ejecuta o qué tan simple es no dice si hace lo correcto.
+- **Las pruebas solo ven lo que la spec describe:** la compuerta 1 detecta 4 defectos, pero no ve la dependencia ni el `shell=True`, porque la spec no habla de dependencias ni de correos.
+- **Las compuertas estáticas no ven el cálculo:** ruff, bandit, dependencias y política (3, 4, 6 y 7) miran el texto del código, no si el monto calculado es correcto.
+- **Dos defectos escapan a todas las compuertas:** el alcance no pedido (enviar correos) y la prueba que confirma su propio error. Solo los detecta la revisión humana.
+
+**Nota sobre la cobertura (91 %):** las 3 líneas sin cubrir son las ramas que rechazan montos u horas que no son números (texto, `NaN`, `True`). La spec no tiene pruebas para esos casos, así que el margen sobre el 90 % es estrecho. Si en el futuro se agrega código sin pruebas, esta compuerta fallará antes que las demás.
+
 ## Comparación con la revisión de la IA (prompt P1)
 
 Gemini («Hydrogen», modo Alto) recibió el prompt P1 en un chat nuevo, sin ver la revisión del grupo. Prompt y respuesta completos en [`evidencia/p1-prompt.txt`](evidencia/p1-prompt.txt) y [`evidencia/p1-respuesta-gemini.md`](evidencia/p1-respuesta-gemini.md).
