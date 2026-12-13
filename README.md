@@ -8,7 +8,7 @@ Repositorio del grupo para el caso RutaColca (reservas de tours al valle del Col
 |------|------|--------|------------|
 | AG-08 | Modelo C4 en Structurizr DSL y patrones de diseño | Entregado | `arquitectura/`, `docs/ag08/` |
 | AG-10 | Atributos de calidad, ADD, ADR y función de aptitud (escenario E2) | Entregado | `docs/ag10/`, `arquitectura/adr/`, `arquitectura/funcion-aptitud/` |
-| AG-15 | Revisar un Pull Request de la IA (HU-RC-21, reembolso) | **Por hacer** | raíz del repo (`rutacolca/`, `specs/`, `tests/`, `calidad/`, `AGENTS.md`) |
+| AG-15 | Revisar un Pull Request de la IA (HU-RC-21, reembolso) | Entregado | raíz del repo (`rutacolca/`, `specs/`, `tests/`, `calidad/`, `AGENTS.md`) |
 
 ## Estructura
 
