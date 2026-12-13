@@ -104,6 +104,8 @@ Las 7 pruebas que pasan son las que el borrador cumple por casualidad: anticipac
 
 **Correcciones al asistente: 0.** El asistente hizo **2 consultas** que exige `AGENTS.md` (interpretación del límite y ubicación del tope de S/ 10 000) y el grupo las resolvió antes de aprobar.
 
+**Trazabilidad por tarea:** el código de T1 a T4 se integró en un solo commit (`ba0b0a5`). La evidencia de cada ciclo rojo → verde está separada por tarea en [`evidencia/tdd/t1.txt`](evidencia/tdd/t1.txt) … [`t5.txt`](evidencia/tdd/t5.txt). Desde el ADR-012, cada tarea va en su propio commit, como indica el AGENTS.md de ejemplo del Tema 15 («Un commit por tarea»).
+
 ![Pruebas de la spec sobre rutacolca/reembolso.py: 15/15](evidencia/paso6-pytest-rutacolca.png)
 
 ## Paso 7. Compuertas de calidad
@@ -185,3 +187,7 @@ Gemini («Hydrogen», modo Alto) recibió el prompt P1 en un chat nuevo, sin ver
 - **Diferencia de criterio:** la IA califica casi todo como alto; el grupo distingue entre crítico, alto y medio según el impacto en el negocio.
 
 **Conclusión:** como segunda revisora, la IA fue útil para cubrir la lista de verificación. Sin embargo, infla la gravedad, mezcla estilo con defectos y no conoce el contexto del proyecto, así que su revisión no reemplaza a la del equipo.
+
+## Política de uso de IA (ADR-012)
+
+Las lecciones de esta revisión se convirtieron en la política del equipo: [`arquitectura/adr/ADR-012-politica-uso-ia.md`](../../../arquitectura/adr/ADR-012-politica-uso-ia.md). Se elige la ingeniería asistida (contexto, pruebas desde la spec, 7 compuertas en CI, revisión humana y bitácora) y se descartan el uso libre y la prohibición de la IA.
