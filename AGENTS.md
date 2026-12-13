@@ -37,7 +37,11 @@ El flujo `.github/workflows/calidad.yml` ejecuta las mismas compuertas en cada P
 7. **Reinterpretar los bordes de la spec.** «72 h o más» es `>= 72`; «de 24 h a menos de 72 h» es `24 <= horas < 72`. Cada borde debe tener una prueba.
 8. **Incluir claves, tokens o datos personales** en el código, en las pruebas o en los prompts. Usa datos ficticios.
 
+## Política del equipo
+Este archivo aplica la política de uso de IA de `arquitectura/adr/ADR-012-politica-uso-ia.md`: contexto obligatorio, pruebas desde la spec, compuertas en CI, revisión humana y registro en la bitácora de la actividad.
+
 ## Definición de terminado
 - 15/15 pruebas de `tests/` y 7/7 compuertas de `calidad/verificar.py`.
 - Cada línea nueva la puede explicar el equipo; si no, no se fusiona.
 - El Pull Request describe qué pruebas y compuertas pasan, con su salida, sin afirmaciones genéricas como «todo funciona».
+- El uso del asistente queda registrado en la bitácora de IA (prompt, correcciones y tiempo).

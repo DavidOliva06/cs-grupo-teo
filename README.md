@@ -8,34 +8,35 @@ Repositorio del grupo para el caso RutaColca (reservas de tours al valle del Col
 |------|------|--------|------------|
 | AG-08 | Modelo C4 en Structurizr DSL y patrones de diseño | Entregado | `arquitectura/`, `docs/ag08/` |
 | AG-10 | Atributos de calidad, ADD, ADR y función de aptitud (escenario E2) | Entregado | `docs/ag10/`, `arquitectura/adr/`, `arquitectura/funcion-aptitud/` |
-| AG-15 | Revisar un Pull Request de la IA (HU-RC-21, reembolso) | Entregado | raíz del repo (`rutacolca/`, `specs/`, `tests/`, `calidad/`, `AGENTS.md`) |
+| AG-15 | Revisar un Pull Request de la IA (HU-RC-21, reembolso) | Entregado | raíz del repo (`rutacolca/`, `specs/`, `tests/`, `calidad/`, `AGENTS.md`), `docs/ia/ag15/`, `arquitectura/adr/ADR-012-politica-uso-ia.md` |
 
 ## Estructura
 
 ```
 .
-├── AGENTS.md                      # AG-15: plantilla para completar (E4)
+├── AGENTS.md                      # AG-15: reglas para la IA, completado (E4)
 ├── pyproject.toml
 ├── .github/workflows/calidad.yml  # AG-15: ejecuta las 7 compuertas en cada PR
-├── rutacolca/                     # AG-15: paquete; falta reembolso.py (E3)
+├── rutacolca/                     # AG-15: reembolso.py, 15/15 pruebas y 7/7 compuertas (E3)
 │   └── politica.py                # fuente única: LIMITE_AGENTE = S/ 300 (AG-13)
 ├── borrador_ia/reembolso_v0.py    # AG-15: PR de la IA a revisar (no usar)
 ├── tests/                         # AG-15: 15 pruebas de la especificación
 ├── tests_ia/                      # AG-15: 3 pruebas que trajo el PR de la IA
 ├── calidad/                       # AG-15: verificar.py y dependencias aprobadas
-├── specs/hu-rc-21/spec.md         # AG-15: faltan los escenarios 4–6 (E1)
+├── specs/hu-rc-21/spec.md         # AG-15: seis escenarios con casos borde (E1)
 ├── arquitectura/
 │   ├── workspace.dsl              # modelo C4 (AG-08 + cambios del ADR-002)
 │   ├── export/                    # vistas exportadas: .puml, .mmd, .png, .svg
 │   ├── patrones/                  # Strategy, Decorator, Observer, Adapter
 │   ├── adr/ADR-002-outbox-cobros-pendientes.md
+│   ├── adr/ADR-012-politica-uso-ia.md  # política de uso de IA del equipo (AG-15)
 │   └── funcion-aptitud/           # ArchUnit: ReglasArquitecturaE2Test (Java 21)
 └── docs/
     ├── ag08/                      # explicación al vocero y revisión cruzada
     ├── ag10/                      # árbol de utilidad, escenario E2, ADD, evaluación cruzada, evidencia
     └── ia/
         ├── bitacora-ia.md         # bitácora de IA de AG-08 y AG-10
-        └── ag15/                  # AG-15: revision-pr.md (E2) y bitacora-ia.md (E5)
+        └── ag15/                  # AG-15: revision-pr.md (E2), bitacora-ia.md (E5) y evidencia/
 ```
 
 ## Cómo ejecutar
