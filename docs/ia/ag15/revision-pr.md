@@ -131,9 +131,34 @@ Las 7 pruebas que pasan son las que el borrador cumple por casualidad: anticipac
 
 **Nota sobre la cobertura (91 %):** las 3 líneas sin cubrir son las ramas que rechazan montos u horas que no son números (texto, `NaN`, `True`). La spec no tiene pruebas para esos casos, así que el margen sobre el 90 % es estrecho. Si en el futuro se agrega código sin pruebas, esta compuerta fallará antes que las demás.
 
+## Paso 8. Pull Requests en GitHub
+
+Para que `.github/workflows/calidad.yml` corriera sobre los dos códigos, el PR de la IA se reconstruyó como el [PR #1](https://github.com/DavidOliva06/cs-grupo-teo/pull/1) (rama `ia/hu-rc-21-reembolso`) y el código del grupo se subió como el [PR #2](https://github.com/DavidOliva06/cs-grupo-teo/pull/2) (rama `feat/hu-rc-21-reembolso`).
+
+| PR | Check `calidad / compuertas` | Decisión |
+|----|------------------------------|----------|
+| #1 · IA | Falla (2/7) | Request changes; cerrado sin fusionar |
+| #2 · grupo | Pasa (7/7) | Fusionado en `main` |
+
+![PR #1: el check calidad / compuertas falla](evidencia/paso8-pr1-ia-checks.png)
+
+![Log de GitHub Actions del PR #1: 2/7 compuertas](evidencia/paso8-pr1-ia-log-2de7.png)
+
+![PR #2: el job compuertas termina con éxito](evidencia/paso8-pr2-grupo-checks.png)
+
+![Historial de GitHub Actions: PR #2 en verde y PR #1 en rojo](evidencia/paso8-actions-dos-prs.png)
+
+### Revisión publicada en el PR #1
+
+La revisión **Request changes** con el comentario del Paso 3 quedó publicada en el PR #1: [ver revisión](https://github.com/DavidOliva06/cs-grupo-teo/pull/1#pullrequestreview-6316857842).
+
+![Revisión Request changes publicada en el PR #1](evidencia/paso8-revision-request-changes.png)
+
 ## Comparación con la revisión de la IA (prompt P1)
 
 Gemini («Hydrogen», modo Alto) recibió el prompt P1 en un chat nuevo, sin ver la revisión del grupo. Prompt y respuesta completos en [`evidencia/p1-prompt.txt`](evidencia/p1-prompt.txt) y [`evidencia/p1-respuesta-gemini.md`](evidencia/p1-respuesta-gemini.md).
+
+![Modelo usado en Gemini para el prompt P1](evidencia/p1-selector-modelo.png)
 
 | Defecto | Grupo | IA (N.º) | Comentario |
 |---------|-------|----------|------------|
