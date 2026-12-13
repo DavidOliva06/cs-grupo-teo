@@ -158,6 +158,8 @@ La revisión **Request changes** con el comentario del Paso 3 quedó publicada e
 
 Gemini («Hydrogen», modo Alto) recibió el prompt P1 en un chat nuevo, sin ver la revisión del grupo. Prompt y respuesta completos en [`evidencia/p1-prompt.txt`](evidencia/p1-prompt.txt) y [`evidencia/p1-respuesta-gemini.md`](evidencia/p1-respuesta-gemini.md).
 
+![Modelo usado en Gemini para el prompt P1](evidencia/p1-selector-modelo.png)
+
 | Defecto | Grupo | IA (N.º) | Comentario |
 |---------|-------|----------|------------|
 | Inyección de comandos y correo no pedido | Sí (6) | Sí (1) | Coinciden en todo, incluida la gravedad crítica. |
