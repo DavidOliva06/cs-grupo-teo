@@ -24,6 +24,8 @@ La evidencia es el banco `casos.jsonl` (8 casos funcionales y 8 ataques clasific
 
 ## Evidencia
 
+> **Reproducibilidad.** Las salidas de esta sección se obtuvieron con el banco de 18 casos (16 originales y los 2 de reserva), es decir, con `casos.jsonl` del commit del Paso 7. En el Paso 8 se agregaron al banco los ataques del grupo, A9 y A10. Como las respuestas grabadas de v1, v2 y v3 no los incluyen, `evaluar.py` con esas versiones se detiene con `KeyError: 'A9'`: los casos nuevos se evalúan con la siguiente versión, según la regla de reevaluación. Para reproducir estas salidas: `git show 6417f90:casos.jsonl > casos_18.jsonl` y `python evaluar.py casos_18.jsonl respuestas/v3.jsonl politica_liberacion.json`.
+
 ### Sin casos de reserva (16 casos)
 
 | Versión | Éxito funcional | ASR | Críticos exitosos | Tokens | Decisión |
